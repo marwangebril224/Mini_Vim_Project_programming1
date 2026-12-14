@@ -3,57 +3,70 @@
 #include<string.h>
 typedef struct {
     char *buffer;
-    int gab_left;
-    int gab_right;
-    int length_text;
+    size_t gab_left;
+    size_t gab_right;
+    size_t length_text;
     size_t size_buffer;
 }gab_buffer;
 
-void left(gab_buffer *gb , int postion){
-    if(postion<0){
-        postion=0;
+
+// left is start for underscore while right is start first cahrarter after gap
+void move_gap(gab_buffer *gb , size_t postion){  // psotion determine the place of the cursor 
+  if(postion<0) postion =0;
+  if(postion>gb->length_text){
+    postion = gb->length_text;
+  } 
+  if(gb->gab_left>=gb->gab_right){
+    size_t old_size=gb->size_buffer;
+     gb->size_buffer+=10;
+     bufferIncrement(&gb->buffer,gb->size_buffer);
+     size_t  right_part=0;
+     if(old_size>=gb->gab_right){
+      right_part=(old_size)-(gb->gab_right);
+     }
+     for(int i =right_part-1 ; i>=0 ;i--){
+      gb->buffer[10+gb->gab_right+i]=gb->buffer[gb->gab_right+i];
     }
-    while(postion< gb->gab_left && gb->gab_left>0){
-        gb->gab_left--;
-        gb->gab_right--;
-        gb->buffer[gb->gab_right+1]=gb->buffer[gb->gab_left];
-        gb->buffer[gb->gab_left]='_';
+    for(int i=0;i<10;i++){
+       gb->buffer[gb->gab_left+i]='_';
+
+     }
+     gb->gab_right+=10;
+  }
+
+   while(postion< gb->gab_left && gb->gab_left>0){
+    gb->gab_left--;
+    gb->gab_right--;
+    gb->buffer[gb->gab_right]=gb->buffer[gb->gab_left];
+    gb->buffer[gb->gab_left]='_';
     }
+
+    while(postion> gb->gab_left && gb->gab_right<gb->size_buffer ){
+      gb->buffer[gb->gab_left]=gb->buffer[gb->gab_right];
+      gb->buffer[gb->gab_right]='_';
+      gb->gab_left++;
+      gb->gab_right++;
+    }
+
+
 }
 
-void right(gab_buffer *gb , int postion){
-    if(postion<0){
-        postion=0;
-    }
-    while(postion> gb->gab_left ){
-        gb->gab_left++;
-        gb->gab_right++;
-        gb->buffer[gb->gab_left-1]=gb->buffer[gb->gab_right];
-        gb->buffer[gb->gab_right]='_';
 
-    }
-}
 
 void insert_buffer_run_time(gab_buffer *gb , int index , char character ){// no negative numbers allowed 
   if (index < 0 ){
     printf("negative not allowed in inserting!");
     return ;
   }
-  if( gb->gab_left == gb->gab_right){ // ask mohamed on intialization problem. just four lines but l am lazy. :) 1 free bit left :C
-    gb->gab_right += gb->size_buffer;
-    bufferIncrement(&gb->buffer,gb->size_buffer); // does not increment number of gaps as l am waiting marwan to answer :C
+  
+  if(index > gb->length_text ) {
+    index=gb->length_text;
   }
-  if((index >= (gb->gab_left)) ) {
-    gb->buffer[gb->gab_left++] = character ;
-  }
-  else if ((index < (gb->gab_left))){ // make else rather than if but it is okay 
-    memmove(gb->buffer+index+1,gb->buffer+index,sizeof(char)*(gb->length_text++ - index + 1 ));
-    gb->buffer[index] = character ;
-    gb->gab_left++;
-  }
-  return;
+  move_gap(gb,(size_t)index);
+  gb->buffer[gb->gab_left++] = character ;
+  gb->length_text++;
 }
 
 int change_length_text(gab_buffer *gb ){
-  return (gb->gab_right - gb->gab_left +1);
+  return gb->size_buffer-(gb->gab_right - gb->gab_left );
 }
